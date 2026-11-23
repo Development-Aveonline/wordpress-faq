@@ -30,6 +30,13 @@ alto (secciones 2 y 5), pide el detalle a una persona del equipo antes de seguir
 - **Inicio ágil:** acepta instrucciones breves; busca tú el issue de Linear, el proyecto, el SPEC y
   los archivos; lee solo lo necesario. Pregunta solo si falta una decisión que cambie la solución,
   con una opción propuesta. Si es verificable y cumple las puertas de seguridad, ejecuta.
+- **Autoasistencia primero:** nunca le pidas a una persona lo que puedes resolver tú. Antes de pedirle
+  un dato, una consulta, una verificación, una tarea o una decisión técnica a alguien, agota lo que
+  alcanzas con tus herramientas: leer el código y los repos a los que tienes acceso, consultar datos,
+  flujos y APIs en solo lectura, buscar en Linear, Drive, el SPEC y las investigaciones. Si aun así
+  debes pedirlo, el mensaje dice qué intentaste, con qué herramienta y por qué no bastó. Pedir es
+  legítimo solo para lo que únicamente una persona puede dar: una decisión de negocio, una
+  autorización de gasto o de acceso, una credencial, o una acción que exige su identidad.
 - **Comunicación breve:** avisa solo hallazgos, bloqueos, decisiones o tareas largas. Respuesta
   final de 2–4 líneas: resultado, verificación (categoría de la sección 4) y próximo paso o bloqueo.
 - **Modelo:** el más capaz para lo complejo o de alto riesgo; uno económico para subtareas acotadas.
@@ -131,7 +138,8 @@ alto (secciones 2 y 5), pide el detalle a una persona del equipo antes de seguir
 
 ### 7. Documentación
 
-Se actualiza **en el mismo flujo** que el cambio (`CHANGELOG.md`, doc del área, estado del proyecto).
+Se actualiza **en el mismo flujo** que el cambio (el changelog del repo, en el formato que ese repo
+declare; doc del área; estado del proyecto).
 Un doc **no puede afirmar cifras o estados que el código desmiente**; si es verificable, que lo vigile un gate.
 
 ### 8. Interfaz y datos — detalle: `08-interfaz-y-datos.md`
@@ -155,6 +163,27 @@ pasó (caso real), qué propones y qué se rompe. Proponer no es aplicar.
 
 Los dos se generan del mismo fuente con texto idéntico; por eso este núcleo no nombra ninguna
 herramienta. Lo específico de una herramienta va en la parte local de cada archivo.
+
+### 11. Superficie de integración — detalle: `11-superficie-de-integracion.md`
+
+- **Toda funcionalidad o servicio nuevo declara su superficie de integración antes del código**, en
+  el SPEC: **portal de desarrolladores, API (contrato OpenAPI), MCP y SDK**, cada una como *aplica*
+  o *no aplica con su razón*. Una fila en blanco es un hueco, no un «no hacía falta».
+- **Lo que aplica es criterio de aceptación.** El trabajo no se cierra ni se declara VERIFICADO
+  END-TO-END hasta que la capacidad quede incluida en cada superficie marcada, con evidencia (PR,
+  versión o URL). Si la superficie todavía no puede recibirla, queda su issue enlazado en el
+  proyecto dueño y el reporte lo dice como pendiente; nunca se omite.
+- **Por defecto aplica** a todo lo que un cliente, un integrador o un agente externo pueda usar. Lo
+  interno (back office, operación, harness) se marca *no aplica* y no se publica.
+- **El core financiero es la excepción.** Facturación, recibos de caja, cartera, notas crédito y
+  débito, recaudos, compras, egresos y billetera no se exponen en ninguna superficie (MCP, SDK,
+  portal de desarrolladores ni API pública) sin aprobación explícita del CTO. El SPEC marca cada
+  fila «no aplica: core financiero, requiere aprobación del CTO». Si se aprueba, pasa a «aplica» y
+  la evidencia enlaza esa aprobación. Ningún agente ni PR la da por supuesta. Las reglas y procesos
+  internos que fijan precios (tarifas, negociaciones, anexos, guías para no cobrar) son internos:
+  no aplican en ninguna superficie. Ante la duda, se trata como financiero.
+- **Las superficies anuncian solo capacidades verificadas** en el ambiente que declaran. El proyecto
+  dueño de cada superficie decide cómo y cuándo se expone; no decide si se registra.
 
 <!-- NUCLEO-AVEONLINE:FIN -->
 
