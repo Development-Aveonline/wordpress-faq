@@ -18,7 +18,10 @@ Valen en **todos** los repos, sin importar el stack. Lo propio de este repo va f
 Este bloque es compacto a propósito: sus reglas son de cumplimiento obligatorio; el **detalle** (por
 qué, casos, tablas completas) está en `app-v2/.ai/nucleo/detalle/`. Fuera de app-v2 se lee con
 `gh api repos/Development-Aveonline/app-v2/contents/.ai/nucleo/detalle/<archivo> -H "Accept: application/vnd.github.raw"`.
-Léelo **cuando la tarea toque esa sección**, no por rutina.
+Léelo **cuando la tarea toque esa sección**, no por rutina. **Si no puedes leerlo** (sin `gh`
+autenticado o sin acceso a app-v2, que es privado): las reglas de este bloque se cumplen igual,
+porque el detalle explica y no agrega obligaciones; dilo en tu reporte y, si la tarea es de riesgo
+alto (secciones 2 y 5), pide el detalle a una persona del equipo antes de seguir. No lo reconstruyas de memoria.
 
 ### 0. La regla de oro — detalle: `00-regla-de-oro.md`
 
@@ -27,6 +30,13 @@ Léelo **cuando la tarea toque esa sección**, no por rutina.
 - **Inicio ágil:** acepta instrucciones breves; busca tú el issue de Linear, el proyecto, el SPEC y
   los archivos; lee solo lo necesario. Pregunta solo si falta una decisión que cambie la solución,
   con una opción propuesta. Si es verificable y cumple las puertas de seguridad, ejecuta.
+- **Autoasistencia primero:** nunca le pidas a una persona lo que puedes resolver tú. Antes de pedirle
+  un dato, una consulta, una verificación, una tarea o una decisión técnica a alguien, agota lo que
+  alcanzas con tus herramientas: leer el código y los repos a los que tienes acceso, consultar datos,
+  flujos y APIs en solo lectura, buscar en Linear, Drive, el SPEC y las investigaciones. Si aun así
+  debes pedirlo, el mensaje dice qué intentaste, con qué herramienta y por qué no bastó. Pedir es
+  legítimo solo para lo que únicamente una persona puede dar: una decisión de negocio, una
+  autorización de gasto o de acceso, una credencial, o una acción que exige su identidad.
 - **Comunicación breve:** avisa solo hallazgos, bloqueos, decisiones o tareas largas. Respuesta
   final de 2–4 líneas: resultado, verificación (categoría de la sección 4) y próximo paso o bloqueo.
 - **Modelo:** el más capaz para lo complejo o de alto riesgo; uno económico para subtareas acotadas.
@@ -75,10 +85,14 @@ Léelo **cuando la tarea toque esa sección**, no por rutina.
 ### 3. Commits
 
 - **En español**, con prefijo `Feat:`, `Fix:`, `Docs:` o `Chore:`. Sin token de tarea. Explica el **por qué**.
-- **Doble co-autor**: el Brain y el modelo que **de verdad** corrió la sesión (no un nombre fijo):
+- **Doble co-autor**: el Brain y el modelo que **de verdad** corrió la sesión (no un nombre fijo),
+  con el correo **de su proveedor**; si el proveedor no publica uno, `noreply@aveonline.co`. Nunca
+  atribuyas un modelo a un proveedor que no es el suyo. Un commit que hace un script, sin modelo,
+  lleva solo al Brain.
   ```
   Co-authored-by: Aveonline Brain <brain@aveonline.co>
-  Co-authored-by: <nombre del modelo de la sesión> <noreply@anthropic.com>
+  Co-authored-by: <modelo real de la sesión> <correo noreply de su proveedor>
+  # ejemplo, sesión de un modelo de Anthropic: Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
   ```
 - **Nada de `git add -A` a ciegas.** Se agrega solo lo cambiado a propósito.
 
@@ -107,11 +121,13 @@ Léelo **cuando la tarea toque esa sección**, no por rutina.
 6. **Un mismo hecho de negocio no tiene valores distintos en tablas distintas**: todo dato replicado
    tiene prueba de reconciliación.
 7. **Errores nunca silenciosos:** prohibido un `catch` vacío o `return null` mudo en una escritura de red;
-   el QA de navegador falla ante `pageerror` o `unhandledrejection`.
+   el QA de navegador falla ante `pageerror` o `unhandledrejection`. Si la base rechaza una escritura
+   dentro de una transacción, la respuesta nunca es de éxito: se verifica que la capa de datos lance
+   el error o se revisa el estado de la transacción y las filas afectadas antes de confirmar.
 8. **Toda escritura con identidad se relee** (autor y fecha, con el usuario del token de sesión,
    nunca del cuerpo de la petición). Un `200` no es evidencia.
-9. **Un gate no se acepta sin su rojo, y el rojo queda registrado** (mutación inyectada, código de
-   salida y corrida).
+9. **Un gate no se acepta sin su rojo, y el rojo queda registrado** (mutación inyectada, prueba de
+   que quedó aplicada, código de salida y corrida). Una mutación sin diff no es un resultado.
 10. **Un hallazgo de un agente de IA es un candidato:** lleva "reproducido en vivo: sí/no"; solo "sí"
     cierra. Toda regla por patrones declara cómo se midió su cobertura forzando la condición en vivo.
 
@@ -122,7 +138,8 @@ Léelo **cuando la tarea toque esa sección**, no por rutina.
 
 ### 7. Documentación
 
-Se actualiza **en el mismo flujo** que el cambio (`CHANGELOG.md`, doc del área, estado del proyecto).
+Se actualiza **en el mismo flujo** que el cambio (el changelog del repo, en el formato que ese repo
+declare; doc del área; estado del proyecto).
 Un doc **no puede afirmar cifras o estados que el código desmiente**; si es verificable, que lo vigile un gate.
 
 ### 8. Interfaz y datos — detalle: `08-interfaz-y-datos.md`
@@ -146,6 +163,27 @@ pasó (caso real), qué propones y qué se rompe. Proponer no es aplicar.
 
 Los dos se generan del mismo fuente con texto idéntico; por eso este núcleo no nombra ninguna
 herramienta. Lo específico de una herramienta va en la parte local de cada archivo.
+
+### 11. Superficie de integración — detalle: `11-superficie-de-integracion.md`
+
+- **Toda funcionalidad o servicio nuevo declara su superficie de integración antes del código**, en
+  el SPEC: **portal de desarrolladores, API (contrato OpenAPI), MCP y SDK**, cada una como *aplica*
+  o *no aplica con su razón*. Una fila en blanco es un hueco, no un «no hacía falta».
+- **Lo que aplica es criterio de aceptación.** El trabajo no se cierra ni se declara VERIFICADO
+  END-TO-END hasta que la capacidad quede incluida en cada superficie marcada, con evidencia (PR,
+  versión o URL). Si la superficie todavía no puede recibirla, queda su issue enlazado en el
+  proyecto dueño y el reporte lo dice como pendiente; nunca se omite.
+- **Por defecto aplica** a todo lo que un cliente, un integrador o un agente externo pueda usar. Lo
+  interno (back office, operación, harness) se marca *no aplica* y no se publica.
+- **El core financiero es la excepción.** Facturación, recibos de caja, cartera, notas crédito y
+  débito, recaudos, compras, egresos y billetera no se exponen en ninguna superficie (MCP, SDK,
+  portal de desarrolladores ni API pública) sin aprobación explícita del CTO. El SPEC marca cada
+  fila «no aplica: core financiero, requiere aprobación del CTO». Si se aprueba, pasa a «aplica» y
+  la evidencia enlaza esa aprobación. Ningún agente ni PR la da por supuesta. Las reglas y procesos
+  internos que fijan precios (tarifas, negociaciones, anexos, guías para no cobrar) son internos:
+  no aplican en ninguna superficie. Ante la duda, se trata como financiero.
+- **Las superficies anuncian solo capacidades verificadas** en el ambiente que declaran. El proyecto
+  dueño de cada superficie decide cómo y cuándo se expone; no decide si se registra.
 
 <!-- NUCLEO-AVEONLINE:FIN -->
 

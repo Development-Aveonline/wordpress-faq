@@ -98,10 +98,10 @@ env:
   # ─── Lo escribe la propagación, no una persona ────────────────────────────────────────────
   # sha256 del bloque del núcleo, normalizado (cada línea sin espacios al final, sin líneas
   # vacías al principio ni al final, terminado en un salto de línea).
-  HASH_NUCLEO: 'cc47183538dde9cf11eb43471683055381d5b5ca8fa1138290dad6caf39d5837'
+  HASH_NUCLEO: 'e74b6441ea8e9ee2f0b9b3bfae8100118aa2809ac05c16e69233c20d18e0c6ff'
   # Informativa: sirve para leer de un vistazo qué versión trae este repo. La comprobación es el
   # hash — una versión se puede dejar quieta mientras se edita el texto, un hash no.
-  VERSION_NUCLEO: '2.1.0'
+  VERSION_NUCLEO: '2.5.0'
 
 jobs:
   nucleo-local:
