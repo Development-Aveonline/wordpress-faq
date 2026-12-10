@@ -355,7 +355,10 @@ jobs:
           DESPUES: ${{ github.sha }}
         run: |
           # ---8<--- SECRETOS:INICIO — `docs/harness/probar-gate-secretos-nucleo.sh` (en app-v2)
-          set -uo pipefail
+          # set +e: GitHub corre el paso con «bash -e {0}», y este bloque lee él mismo cada código de salida
+          # (PIPESTATUS de gitleaks, 3 = credencial). Con -e, el rojo cortaba antes de explicar qué hacer y un
+          # SIGPIPE de `head` daba 141 sin credenciales (avestock#1461, 9-dic-2026).
+          set +e -uo pipefail
           DIR_GL="${RUNNER_TEMP:-/tmp}/gitleaks-nucleo"
           mkdir -p "$DIR_GL"
           TGZ="$DIR_GL/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -447,7 +450,9 @@ jobs:
             # revisado al menos un commit.
             LIMPIA="$(sed -e 's/\x1b\[[0-9;]*m//g' "$SALIDA")"
             REVISADOS=$(printf '%s\n' "$LIMPIA" | sed -n 's/.* \([0-9][0-9]*\) commits scanned.*/\1/p' | tail -1)
-            HAY_CAMBIOS=$(git log -p --format= $RANGO 2>/dev/null | head -c1 | wc -c)
+            # `head -c1` cierra la tubería: con `bash -e` (el shell de GitHub) y pipefail, el SIGPIPE de git log
+            # tumbaba el paso con 141 aunque gitleaks no hallara nada (avestock#1461, 9-dic-2026).
+            HAY_CAMBIOS=$( { git log -p --format= $RANGO 2>/dev/null || true; } | head -c1 | wc -c)
             if printf '%s\n' "$LIMPIA" | grep -Eq '(^| )ERR( |$)'; then
               echo "::error::gitleaks registró errores (arriba) y aun así salió con 0. No se sabe qué revisó."
               exit 1
