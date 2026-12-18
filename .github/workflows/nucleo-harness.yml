@@ -50,6 +50,9 @@
 #      peor que no tenerlo.
 #   5. `.harness/mejoras/` existe — regla 9 del núcleo. Sin buzón, la única salida de quien
 #      encuentra un problema es editar el bloque, que es lo que el punto 3 prohíbe.
+#   6. SECRETOS (job aparte, `secretos`) — las líneas que agregan los commits nuevos no traen
+#      credenciales, según gitleaks con sus reglas por defecto más una propia de AveOnline.
+#      Detalle y qué hacer si suena: en el comentario del job, al final de este archivo.
 #
 # QUÉ **NO** COMPRUEBA — Y ESTO NO ES UN DEFECTO DE LA IMPLEMENTACIÓN
 # -------------------------------------------------------------------
@@ -98,10 +101,10 @@ env:
   # ─── Lo escribe la propagación, no una persona ────────────────────────────────────────────
   # sha256 del bloque del núcleo, normalizado (cada línea sin espacios al final, sin líneas
   # vacías al principio ni al final, terminado en un salto de línea).
-  HASH_NUCLEO: 'e74b6441ea8e9ee2f0b9b3bfae8100118aa2809ac05c16e69233c20d18e0c6ff'
+  HASH_NUCLEO: '888ee1d0a040f03ab0c72f815444d0e9497a3fabc5c222553aced637565d2d54'
   # Informativa: sirve para leer de un vistazo qué versión trae este repo. La comprobación es el
   # hash — una versión se puede dejar quieta mientras se edita el texto, un hash no.
-  VERSION_NUCLEO: '2.5.0'
+  VERSION_NUCLEO: '2.6.0'
 
 jobs:
   nucleo-local:
@@ -308,3 +311,166 @@ jobs:
           echo ""
           echo "✔ El núcleo compartido de este repo está íntegro y en paridad."
           # ---8<--- CUERPO:FIN
+
+  # ── ESCANEO DE SECRETOS (AVE-2011, T6 del SPEC P2PROT v2) ──────────────────────────────────
+  # La clave `passP2P` de email.php pasó años escrita en el código de 21 repos y hubo que rotarla
+  # en todos. Este job impide que una credencial NUEVA vuelva a entrar: revisa con gitleaks SOLO
+  # las líneas que agregan los commits nuevos (PR: base..head; push: before..after), no la
+  # historia. La historia y lo que ya está en el código son un inventario aparte.
+  #
+  # POR QUÉ UNA REGLA PROPIA: gitleaks con sus reglas por defecto NO ve la clave P2P vieja (no
+  # tiene forma de proveedor) — medido el 28-nov-2026: 0 hallazgos. La regla
+  # `aveonline-credencial-literal` sí (1 hallazgo, línea 8). Por la misma razón se descartó el
+  # secret scanning de GitHub, que además cobra por usuario en repos privados.
+  #
+  # SI SUENA:
+  #   · Credencial real → ROTALA. Borrarla del PR no la saca de la historia de la rama.
+  #   · Falso positivo  → `gitleaks:allow` en la MISMA línea, con el motivo al lado; o la huella
+  #     (Fingerprint) del hallazgo en `.gitleaksignore` en la raíz del repo, con motivo y fecha.
+  #   · Nunca se apaga el job: un rojo de la herramienta (sin binario, sha256 distinto, base que no
+  #     existe) también es rojo, porque un verde sin revisión se lee igual que uno con revisión.
+  secretos:
+    name: Sin credenciales nuevas en el código
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Toda la historia de commits (para ubicar la base), pero los blobs se bajan solo para
+          # los commits que se revisan: en un repo grande, clonar todo costaría minutos.
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Revisar con gitleaks las líneas nuevas
+        env:
+          GITLEAKS_VERSION: '8.30.1'
+          # sha256 de gitleaks_8.30.1_linux_x64.tar.gz, comprobado contra el checksums.txt del
+          # release. Si GitHub o el release sirven otro binario, el job se cae ANTES de correrlo.
+          GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+          EVENTO: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ANTES: ${{ github.event.before }}
+          DESPUES: ${{ github.sha }}
+        run: |
+          # ---8<--- SECRETOS:INICIO — `docs/harness/probar-gate-secretos-nucleo.sh` (en app-v2)
+          # set +e: GitHub corre el paso con «bash -e {0}», y este bloque lee él mismo cada código de salida
+          # (PIPESTATUS de gitleaks, 3 = credencial). Con -e, el rojo cortaba antes de explicar qué hacer y un
+          # SIGPIPE de `head` daba 141 sin credenciales (avestock#1461, 9-dic-2026).
+          set +e -uo pipefail
+          DIR_GL="${RUNNER_TEMP:-/tmp}/gitleaks-nucleo"
+          mkdir -p "$DIR_GL"
+          TGZ="$DIR_GL/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+
+          # 1. Binario fijado por versión Y por sha256.
+          if [ ! -s "$TGZ" ]; then
+            URL="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+            if ! curl -sSfL --retry 3 -o "$TGZ" "$URL"; then
+              echo "::error::No se pudo bajar gitleaks ${GITLEAKS_VERSION}. No se revisó nada."
+              exit 1
+            fi
+          fi
+          if ! printf '%s  %s\n' "$GITLEAKS_SHA256" "$TGZ" | sha256sum -c --status -; then
+            echo "::error::El binario de gitleaks NO tiene el sha256 fijado en este workflow."
+            echo "::error::  esperado: $GITLEAKS_SHA256"
+            echo "::error::  bajado:   $(sha256sum "$TGZ" | cut -d' ' -f1)"
+            echo "::error::No se corre un binario que no es el revisado. No se revisó nada."
+            exit 1
+          fi
+          tar -xzf "$TGZ" -C "$DIR_GL" gitleaks || { echo "::error::No se pudo extraer gitleaks."; exit 1; }
+          GL="$DIR_GL/gitleaks"
+
+          # 2. Configuración: las reglas por defecto + la propia de AveOnline. Va acá dentro
+          #    porque este gate es autocontenido: no lee nada de otro repo.
+          CONF="$DIR_GL/aveonline.toml"
+          cat > "$CONF" <<'TOML'
+          title = "AveOnline - gate del núcleo"
+
+          [extend]
+          useDefault = true
+
+          [[rules]]
+          id = "aveonline-credencial-literal"
+          description = "Credencial escrita como literal en una variable o clave de nombre sensible (caso passP2P, AVE-2011)"
+          regex = '''(?i)(?:\$|\b)(?:pass(?:word|wd|p2p)?\w*|clave\w*|contrase(?:n|ñ)a\w*|key_?secret|secret\w*|api_?key|apikey|auth_?token|access_?token|token_?secret|client_?secret)['"]?\s*(?:=>|=|:)\s*['"]([^'"\s]{12,128})['"]'''
+          secretGroup = 1
+          entropy = 3.0
+          keywords = ["pass", "clave", "contrase", "secret", "key", "token"]
+
+          [[rules.allowlists]]
+          description = "Marcadores, nombres de variable y hashes bcrypt: no son la credencial"
+          regexTarget = "secret"
+          regexes = [
+            '''(?i)^(?:x{6,}|\*{6,}|change_?me\w*|tu_\w+|your_\w+|<[^>]+>|\$\{[^}]+\}|\{\{[^}]+\}\}|%[a-z_]+%|example\w*|dummy\w*|test\w*|fake\w*|placeholder\w*|null|true|false)$''',
+            '''^[a-z_.]+$''',
+            '''^[A-Z_]+$''',
+            '''^\$2[aby]?\$\d\d\$''',
+          ]
+
+          [[allowlists]]
+          description = "Código de terceros versionado"
+          paths = [
+            '''(^|/)vendor/''',
+            '''(^|/)node_modules/''',
+          ]
+          TOML
+
+          # 3. Qué se revisa: solo los commits nuevos.
+          if [ "${EVENTO:-}" = "pull_request" ]; then
+            if [ -z "${BASE_SHA:-}" ] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+              echo "::error::No se ubicó el commit base del PR (${BASE_SHA:-vacío}). No se revisó nada."
+              exit 1
+            fi
+            RANGO="${BASE_SHA}..${HEAD_SHA}"
+          elif [ -n "${ANTES:-}" ] && ! printf '%s' "$ANTES" | grep -Eq '^0+$' \
+               && git cat-file -e "${ANTES}^{commit}" 2>/dev/null; then
+            RANGO="${ANTES}..${DESPUES}"
+          else
+            # Rama nueva o historia reescrita: no hay «antes» confiable; se revisa el último commit.
+            RANGO="-1 ${DESPUES}"
+          fi
+          N=$(git rev-list --count $RANGO 2>/dev/null) || { echo "::error::Rango inválido: $RANGO"; exit 1; }
+          echo "Revisando $N commit(s): $RANGO"
+          if [ "$N" -eq 0 ]; then
+            echo "✔ No hay commits nuevos que revisar."
+            exit 0
+          fi
+
+          # 4. Escaneo. --redact: la salida muestra archivo, línea y regla, NUNCA el valor.
+          #    --exit-code 3 separa «encontró algo» (3) de «la herramienta falló» (cualquier otro).
+          SALIDA="$DIR_GL/salida.txt"
+          "$GL" git . --log-opts="$RANGO" --config "$CONF" --redact --no-banner -v --exit-code 3 2>&1 \
+            | tee "$SALIDA"
+          EST=${PIPESTATUS[0]}
+          if [ "$EST" -eq 0 ]; then
+            # gitleaks NO falla si `git log` falla: dice «0 commits scanned», «no leaks found» y
+            # sale con 0 (medido el 28-nov-2026 con 8.30.1). Un verde así no revisó nada. Por eso
+            # se exige que no haya errores en su registro y que, si el rango trae cambios, haya
+            # revisado al menos un commit.
+            LIMPIA="$(sed -e 's/\x1b\[[0-9;]*m//g' "$SALIDA")"
+            REVISADOS=$(printf '%s\n' "$LIMPIA" | sed -n 's/.* \([0-9][0-9]*\) commits scanned.*/\1/p' | tail -1)
+            # `head -c1` cierra la tubería: con `bash -e` (el shell de GitHub) y pipefail, el SIGPIPE de git log
+            # tumbaba el paso con 141 aunque gitleaks no hallara nada (avestock#1461, 9-dic-2026).
+            HAY_CAMBIOS=$( { git log -p --format= $RANGO 2>/dev/null || true; } | head -c1 | wc -c)
+            if printf '%s\n' "$LIMPIA" | grep -Eq '(^| )ERR( |$)'; then
+              echo "::error::gitleaks registró errores (arriba) y aun así salió con 0. No se sabe qué revisó."
+              exit 1
+            fi
+            if [ "$HAY_CAMBIOS" -gt 0 ] && [ "${REVISADOS:-0}" -eq 0 ]; then
+              echo "::error::El rango trae cambios pero gitleaks revisó 0 commits. No se revisó nada."
+              exit 1
+            fi
+            echo "✔ Las líneas nuevas no traen credenciales (${REVISADOS:-?} commit(s) revisados)."
+            exit 0
+          fi
+          if [ "$EST" -eq 3 ]; then
+            echo "::error::Las líneas nuevas traen lo que parece una credencial (detalle arriba, sin el valor)."
+            echo "::error::Si es real: ROTALA. Borrarla del PR no la saca de la historia de la rama."
+            echo "::error::Si es un falso positivo: 'gitleaks:allow' en esa misma línea con el motivo, o su"
+            echo "::error::Fingerprint en .gitleaksignore (raíz del repo) con motivo y fecha."
+            exit 1
+          fi
+          echo "::error::gitleaks terminó con código $EST: falló la herramienta, no se sabe qué revisó."
+          exit 1
+          # ---8<--- SECRETOS:FIN

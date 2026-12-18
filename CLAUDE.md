@@ -37,6 +37,9 @@ alto (secciones 2 y 5), pide el detalle a una persona del equipo antes de seguir
   debes pedirlo, el mensaje dice qué intentaste, con qué herramienta y por qué no bastó. Pedir es
   legítimo solo para lo que únicamente una persona puede dar: una decisión de negocio, una
   autorización de gasto o de acceso, una credencial, o una acción que exige su identidad.
+- **No preguntes lo ya superado:** si una decisión vigente reemplaza una pieza en curso, descártala
+  sin preguntar e infórmalo en una línea. Pregunta solo si descartarla obliga a revertir algo ya
+  escrito o desplegado, o si implica gasto, accesos o producción.
 - **Comunicación breve:** avisa solo hallazgos, bloqueos, decisiones o tareas largas. Respuesta
   final de 2–4 líneas: resultado, verificación (categoría de la sección 4) y próximo paso o bloqueo.
 - **Modelo:** el más capaz para lo complejo o de alto riesgo; uno económico para subtareas acotadas.
