@@ -133,6 +133,11 @@ alto (secciones 2 y 5), pide el detalle a una persona del equipo antes de seguir
    que quedó aplicada, código de salida y corrida). Una mutación sin diff no es un resultado.
 10. **Un hallazgo de un agente de IA es un candidato:** lleva "reproducido en vivo: sí/no"; solo "sí"
     cierra. Toda regla por patrones declara cómo se midió su cobertura forzando la condición en vivo.
+11. **Nada sensible llega al navegador.** Consultas SQL, nombres de tablas, reglas de precio, tarifas o
+    márgenes, llaves y URL o IP internas del servidor no van en código que el navegador recibe (JS o CSS
+    servidos, HTML y `<script>` de las vistas, variables `NEXT_PUBLIC_*`) ni las devuelve un endpoint sin
+    sesión: el servidor arma la consulta detrás de un endpoint con sesión. Tener sesión no vuelve privado
+    lo que se descarga. Un gate lo vigila y su línea base de casos existentes solo puede bajar.
 
 ### 6. Dónde vive cada cosa
 
@@ -149,6 +154,9 @@ Un doc **no puede afirmar cifras o estados que el código desmiente**; si es ver
 
 - Estándar único: `ESTANDARES-AVEONLINE.md`. **Tokens de [AveDS](https://github.com/Development-Aveonline/AveDS)**,
   nada hardcodeado; si falta un token, no se inventa: se toma de AveDS.
+- **Todo diseño nuevo (prototipo, vista o flujo) se construye en la pila de `app-product`:**
+  Next.js 14 (App Router), React 18 + TypeScript, Tailwind 3.4 y `@aveonline/ui-react`, con
+  componentes sacados de `AveDS.pen`. No se hacen prototipos en HTML suelto ni se usa Vite.
 - Tablas ordenables, con filtro por columna, TOTAL real, export y drill. KPIs que abren su detalle,
   comparan con el período anterior y traen semáforo. Período por defecto = mes en curso.
 - Todo KPI, alerta o elemento de gráfica abre el conjunto exacto que lo sustenta, con «Volver» que
