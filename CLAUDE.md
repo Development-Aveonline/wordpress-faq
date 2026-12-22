@@ -138,6 +138,11 @@ alto (secciones 2 y 5), pide el detalle a una persona del equipo antes de seguir
     servidos, HTML y `<script>` de las vistas, variables `NEXT_PUBLIC_*`) ni las devuelve un endpoint sin
     sesión: el servidor arma la consulta detrás de un endpoint con sesión. Tener sesión no vuelve privado
     lo que se descarga. Un gate lo vigila y su línea base de casos existentes solo puede bajar.
+12. **La calidad se asegura sin depender de que un cliente opere.** Antes de liberar algo a clientes, el
+    agente prueba con empresas y receptores internos de prueba, lee los registros reales en solo lectura,
+    prueba los casos de falla y enciende por etapas reversibles y vigiladas. Esperar a que un cliente use
+    la función o reporte no es una validación. Las escrituras en producción y los mensajes a clientes
+    siguen pidiendo su OK.
 
 ### 6. Dónde vive cada cosa
 
