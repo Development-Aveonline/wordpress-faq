@@ -30,6 +30,22 @@ alto (secciones 2 y 5), pide el detalle a una persona del equipo antes de seguir
 - **Inicio ágil:** acepta instrucciones breves; busca tú el issue de Linear, el proyecto, el SPEC y
   los archivos; lee solo lo necesario. Pregunta solo si falta una decisión que cambie la solución,
   con una opción propuesta. Si es verificable y cumple las puertas de seguridad, ejecuta.
+- **Ejecución continua hasta QA:** un encargo de desarrollo con resultado y alcance definidos se
+  ejecuta de punta a punta hasta QA sin esperar un «continúa»: implementa, prueba, abre el PR, corre la
+  CI y corrige los fallos recuperables, publica en QA por el circuito autorizado y verifica la versión
+  servida; un PR listo o una CI verde son pasos intermedios. Resuelve solo las decisiones técnicas
+  rutinarias y reversibles, y no termines el turno esperando un hook, la CI o un despliegue. Para solo
+  por una decisión de negocio, una acción de riesgo (producción, datos reales, DDL, secretos, mensajes
+  a clientes o gastos), una aprobación obligatoria, una dependencia humana real o la misma falla tras
+  tres intentos con hipótesis distintas; aísla el bloqueo y termina lo independiente. No relaja
+  ninguna otra regla. Mientras haya una CI, un despliegue o una respuesta pendiente, vigílala cada
+  minuto, o por evento si la fuente lo permite: una sola comprobación por objetivo, que lee solo lo
+  nuevo desde el último corte, mientras sigues con lo independiente; no duermas esperando. Cada vuelta
+  de vigilancia, además de comprobar, avanza un paso real del siguiente trabajo independiente de una
+  cola explícita del agente; responder solo «sin cambios» mientras queda trabajo independiente es
+  incumplir la regla. Detén la
+  vigilancia al cerrar su objetivo, sin vigías ociosas. Si la superficie no admite un minuto, informa
+  el límite real; la vigilancia de sesión muere al cerrar la sesión, y se dice.
 - **Autoasistencia primero:** nunca le pidas a una persona lo que puedes resolver tú. Antes de pedirle
   un dato, una consulta, una verificación, una tarea o una decisión técnica a alguien, agota lo que
   alcanzas con tus herramientas: leer el código y los repos a los que tienes acceso, consultar datos,
@@ -121,6 +137,11 @@ alto (secciones 2 y 5), pide el detalle a una persona del equipo antes de seguir
    repos/Development-Aveonline/app-v2/contents/.ai/grafos/impacto/<repo>.md -H "Accept: application/vnd.github.raw"`.
 4. **Gates de CI/CD bloqueantes**, sin excepción "por esta vez".
 5. **Human-in-the-loop** en módulos core y prueba de rollback antes de un cambio de esquema en producción.
+   Los agentes no aprueban PR ni fusionan a `main`; el paso de QA a `main` es humano. A ramas de QA
+   fusionan, y crean entornos de QA, solo en los repos y ramas que Juan habilitó, aislados de
+   producción, por un workflow con environment `qa` (nunca entrando al servidor) y con un ruleset que
+   exija CI en verde y `clean`, sin bypass. Aun en QA son humanas las migraciones o DDL sobre bases
+   compartidas, la autenticación, las llaves, la billetera, la facturación y las transportadoras.
 6. **Un mismo hecho de negocio no tiene valores distintos en tablas distintas**: todo dato replicado
    tiene prueba de reconciliación.
 7. **Errores nunca silenciosos:** prohibido un `catch` vacío o `return null` mudo en una escritura de red;
@@ -138,6 +159,11 @@ alto (secciones 2 y 5), pide el detalle a una persona del equipo antes de seguir
     servidos, HTML y `<script>` de las vistas, variables `NEXT_PUBLIC_*`) ni las devuelve un endpoint sin
     sesión: el servidor arma la consulta detrás de un endpoint con sesión. Tener sesión no vuelve privado
     lo que se descarga. Un gate lo vigila y su línea base de casos existentes solo puede bajar.
+12. **La calidad se asegura sin depender de que un cliente opere.** Antes de liberar algo a clientes, el
+    agente prueba con empresas y receptores internos de prueba, lee los registros reales en solo lectura,
+    prueba los casos de falla y enciende por etapas reversibles y vigiladas. Esperar a que un cliente use
+    la función o reporte no es una validación. Las escrituras en producción y los mensajes a clientes
+    siguen pidiendo su OK.
 
 ### 6. Dónde vive cada cosa
 
